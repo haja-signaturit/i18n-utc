@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>i18n Comparison Tool</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        :root {
+            --primary: #0072af;
+            --success_color: #e0f0d9;
+            --warning_color: #fff2db;
+            --danger_color: #FCDFE0;
+            --info_color: #d9edf6;
+            --success_bold_color: #017A3E;
+            --warning_bold_color: #d54400;
+            --danger_bold_color: #CC0822;
+            --info_bold_color: #1991d1;
+            --color_blue_text: #030352;
+            --white: #fff;
+            --white_90: #ffffffe6;
+            --white_10: #ffffff19;
+            --grey: #6F6F7C;
+            --color_bold_gray: #F5F5FF;
+            --color_fiord_approx: #4B4B52;
+            --color_border_grey: #CECEF3;
+            --black_60: rgba(0, 0, 0, 0.6);
+            --item_padding_S: 18px;
+            --item_padding_M: 24px;
+            --color_blue_grey: #EAEAF7;
+            --color_blue_active: #E4E4FE;
+            --color_medium_lgiht_grey: #D0E8ED;
+            --dark_gray: #131314;
+            --deep_blue: #0707A3;
+            --bright_blue: #3131F4;
+            --light_blue: #A6A6F4;
+            --translucent_blue_shadow: rgba(206, 206, 245, 0.64);
+            --shadow_grey: #03035226;
+            --font_00: 'Supreme-Bold', Arial, sans-serif;
+            --font_01: 'Supreme-Medium', Arial, sans-serif;
+            --font_03: 'Lato', Arial, sans-serif;
+            --font_05: 'Supreme-Regular', Arial, sans-serif;
+            --font_1: Arial;
+            --font_2: sans-serif;
+            --font_3: monospace;
+            --font_7: 'Expose-Medium', Arial, sans-serif;
+        }
+
+        body {
+            font-family: var(--font_05);
+            background-color: var(--color_blue_grey);
+            color: var(--color_blue_text);
+        }
+
+        h1, h2, h3 {
+            font-family: var(--font_00);
+        }
+
+        .btn-primary {
+            background-color: var(--primary) !important;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--deep_blue) !important;
+        }
+
+        .btn-success {
+            background-color: var(--success_bold_color) !important;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background-color: var(--success_bold_color) !important;
+            opacity: 0.85;
+        }
+
+        .btn-secondary {
+            background-color: var(--grey) !important;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: var(--color_fiord_approx) !important;
+        }
+
+        .card {
+            background-color: var(--white);
+            border: 1px solid var(--color_border_grey);
+            box-shadow: 0 2px 8px var(--shadow_grey);
+        }
+
+        .badge-danger {
+            background-color: var(--danger_color);
+            color: var(--danger_bold_color);
+        }
+
+        .badge-warning {
+            background-color: var(--warning_color);
+            color: var(--warning_bold_color);
+        }
+
+        .badge-info {
+            background-color: var(--info_color);
+            color: var(--info_bold_color);
+        }
+
+        .badge-primary {
+            background-color: var(--color_blue_active);
+            color: var(--deep_blue);
+        }
+
+        .file-zone {
+            border-color: var(--color_border_grey);
+        }
+
+        .file-zone:hover {
+            border-color: var(--primary);
+        }
+
+        select, input {
+            border-color: var(--color_border_grey);
+            font-family: var(--font_05);
+        }
+
+        select:focus, input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px var(--translucent_blue_shadow);
+        }
+
+        pre {
+            background-color: var(--color_bold_gray);
+            border: 1px solid var(--color_border_grey);
+            font-family: var(--font_3);
+        }
+
+        .file-list-bg {
+            background-color: var(--color_bold_gray);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-8">
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-8">
+            <h1 class="text-3xl mb-2">i18n Comparison Tool</h1>
+            <p class="text-base" style="color: var(--grey);">Comparez vos fichiers de traduction avec la référence</p>
+        </header>
+
+        <!-- File Input Zone -->
+        <div class="card rounded-lg p-6 mb-8">
+            <label class="block mb-4">
+                <span class="font-medium mb-2 block" style="font-family: var(--font_01);">Sélectionnez vos fichiers JSON</span>
+                <div class="file-zone border-2 border-dashed rounded-lg p-8 text-center hover:border-blue-500 transition-colors cursor-pointer">
+                    <input 
+                        type="file" 
+                        id="fileInput" 
+                        accept=".json"
+                        multiple
+                        class="hidden"
+                    >
+                    <label for="fileInput" class="cursor-pointer">
+                        <svg class="mx-auto h-12 w-12 mb-3" style="color: var(--grey);" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                            <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        <span style="color: var(--grey);">Cliquez pour sélectionner ou glissez vos fichiers JSON ici</span>
+                    </label>
+                </div>
+            </label>
+            
+            <div id="fileList" class="mt-4"></div>
+            
+            <div class="flex gap-3 mt-4 items-center">
+                <div class="flex items-center gap-2">
+                    <label for="refLangSelect" class="text-sm font-medium">Langue de référence:</label>
+                    <select 
+                        id="refLangSelect" 
+                        class="bg-white rounded-lg px-3 py-2 text-sm"
+                        disabled
+                    >
+                        <option value="">Sélectionnez...</option>
+                    </select>
+                </div>
+                <button 
+                    id="compareBtn" 
+                    class="btn-primary text-white px-6 py-2 rounded-lg transition-colors"
+                    disabled
+                >
+                    Comparer les fichiers
+                </button>
+                <button 
+                    id="downloadBtn" 
+                    class="btn-success text-white px-6 py-2 rounded-lg transition-colors"
+                    disabled
+                >
+                    📦 Télécharger ZIP
+                </button>
+                <button 
+                    id="resetBtn" 
+                    class="btn-secondary text-white px-6 py-2 rounded-lg transition-colors"
+                    disabled
+                >
+                    🔄 Réinitialiser
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Zone -->
+        <div id="results" class="space-y-6"></div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
