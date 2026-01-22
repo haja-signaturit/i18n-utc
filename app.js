@@ -214,6 +214,12 @@ function compareFiles() {
     // Add global filter controls
     addGlobalFilterControls();
     
+    // Update badge states to match initial filter states
+    updateBadgeStates();
+    
+    // Apply initial filters
+    applyGlobalFilters();
+    
     downloadBtn.disabled = Object.keys(comparisons).length === 0;
 }
 
@@ -275,14 +281,14 @@ function displayResults(fileName, comparison) {
                     <p class="text-sm" style="color: var(--grey);">${fileName}</p>
                 </div>
             </div>
-            <div class="flex gap-4 text-sm">
-                <span class="badge-danger px-3 py-1 rounded-full">
+            <div class="flex gap-4 text-sm" id="badges-${langCode}">
+                <span id="badge-missing-${langCode}" class="badge-danger px-3 py-1 rounded-full">
                     ${missingCount} manquante${missingCount > 1 ? 's' : ''}
                 </span>
-                <span class="badge-warning px-3 py-1 rounded-full">
+                <span id="badge-duplicates-${langCode}" class="badge-warning px-3 py-1 rounded-full">
                     ${duplicatesCount} dupliqué${duplicatesCount > 1 ? 's' : ''}
                 </span>
-                <span class="badge-info px-3 py-1 rounded-full">
+                <span id="badge-extra-${langCode}" class="badge-info px-3 py-1 rounded-full" style="border: 2px solid var(--grey); opacity: 0.4;">
                     ${extraCount} en plus
                 </span>
             </div>
@@ -422,7 +428,8 @@ function copyToClipboard(elementId, button) {
     const filteredData = getFilteredData(langCode, section);
     const text = JSON.stringify(filteredData, null, 2);
     
-    navigator.clipboard.writeText(text).then(() => {
+    // Function to show success feedback
+    const showSuccess = () => {
         const originalText = button.textContent;
         button.textContent = '✓ Copié!';
         button.style.backgroundColor = 'var(--success_color)';
@@ -433,10 +440,46 @@ function copyToClipboard(elementId, button) {
             button.style.backgroundColor = 'var(--color_border_grey)';
             button.style.color = 'var(--color_fiord_approx)';
         }, 2000);
-    }).catch(err => {
+    };
+    
+    // Try modern clipboard API first
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+            showSuccess();
+        }).catch(err => {
+            console.error('Erreur lors de la copie:', err);
+            fallbackCopyToClipboard(text, showSuccess);
+        });
+    } else {
+        // Fallback for browsers without clipboard API
+        fallbackCopyToClipboard(text, showSuccess);
+    }
+}
+
+function fallbackCopyToClipboard(text, onSuccess) {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.top = '0';
+    textarea.style.left = '0';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    
+    try {
+        const successful = document.execCommand('copy');
+        if (successful) {
+            onSuccess();
+        } else {
+            alert('Erreur lors de la copie dans le presse-papier');
+        }
+    } catch (err) {
         console.error('Erreur lors de la copie:', err);
         alert('Erreur lors de la copie dans le presse-papier');
-    });
+    }
+    
+    document.body.removeChild(textarea);
 }
 
 function resetAll() {
@@ -590,8 +633,32 @@ function toggleGlobalFilter(filterType) {
         button.style.opacity = '0.4';
     }
     
+    // Update all badge visual states
+    updateBadgeStates();
+    
     // Apply filters to all languages
     applyGlobalFilters();
+}
+
+function updateBadgeStates() {
+    // Update all badges in section headers to reflect filter states
+    const allBadges = {
+        missing: document.querySelectorAll('[id^="badge-missing-"]'),
+        duplicates: document.querySelectorAll('[id^="badge-duplicates-"]'),
+        extra: document.querySelectorAll('[id^="badge-extra-"]')
+    };
+    
+    Object.entries(allBadges).forEach(([filterType, badges]) => {
+        badges.forEach(badge => {
+            if (activeFilters[filterType]) {
+                badge.style.display = '';
+                badge.style.borderColor = 'transparent';
+                badge.style.opacity = '1';
+            } else {
+                badge.style.display = 'none';
+            }
+        });
+    });
 }
 
 function applyGlobalFilters() {
@@ -599,8 +666,27 @@ function applyGlobalFilters() {
     const allCombinedDisplays = document.querySelectorAll('[id^="combined-display-"]');
     const allExtraDisplays = document.querySelectorAll('[id^="extra-display-"]');
     
+    // Determine if combined section should be shown
+    const showCombinedSection = activeFilters.missing || activeFilters.duplicates;
+    
     // Filter combined sections (missing and duplicates)
     allCombinedDisplays.forEach(combinedDisplay => {
+        const langCode = combinedDisplay.id.replace('combined-display-', '');
+        const sectionCombined = document.getElementById(`section-combined-${langCode}`);
+        
+        if (!showCombinedSection) {
+            // Hide entire section if both filters are off
+            if (sectionCombined) {
+                sectionCombined.style.display = 'none';
+            }
+            return;
+        }
+        
+        // Show section
+        if (sectionCombined) {
+            sectionCombined.style.display = 'block';
+        }
+        
         const allLines = combinedDisplay.querySelectorAll('[data-line]');
         const visibleLines = [];
         
@@ -632,18 +718,26 @@ function applyGlobalFilters() {
                 }
             }
         });
-        
-        // Hide entire section if both are hidden
-        const langCode = combinedDisplay.id.replace('combined-display-', '');
-        const sectionCombined = document.getElementById(`section-combined-${langCode}`);
-        if (sectionCombined) {
-            const hasVisibleItems = activeFilters.missing || activeFilters.duplicates;
-            sectionCombined.style.display = hasVisibleItems ? 'block' : 'none';
-        }
     });
     
     // Filter extra sections
     allExtraDisplays.forEach(extraDisplay => {
+        const langCode = extraDisplay.id.replace('extra-display-', '');
+        const sectionExtra = document.getElementById(`section-extra-${langCode}`);
+        
+        if (!activeFilters.extra) {
+            // Hide entire section if filter is off
+            if (sectionExtra) {
+                sectionExtra.style.display = 'none';
+            }
+            return;
+        }
+        
+        // Show section
+        if (sectionExtra) {
+            sectionExtra.style.display = 'block';
+        }
+        
         const allLines = extraDisplay.querySelectorAll('[data-line]');
         const visibleLines = [];
         
@@ -673,12 +767,5 @@ function applyGlobalFilters() {
                 }
             }
         });
-        
-        // Hide entire section if extra is hidden
-        const langCode = extraDisplay.id.replace('extra-display-', '');
-        const sectionExtra = document.getElementById(`section-extra-${langCode}`);
-        if (sectionExtra) {
-            sectionExtra.style.display = activeFilters.extra ? 'block' : 'none';
-        }
     });
 }
